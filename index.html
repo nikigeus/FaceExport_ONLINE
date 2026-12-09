@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Экспорт по лицу — Фото-открытка</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --glass-bg: rgba(255,255,255,0.15);
+    --glass-border: rgba(255,255,255,0.35);
+    --glass-shadow: 0 8px 32px rgba(0,0,0,0.18);
+ }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1e3cff 0%, #8b2fff 35%, #ff3d9a 70%, #ff7b2f 100%);
+    background-size: 300% 300%;
+    animation: bgShift 18s ease infinite;
+    color: #fff;
+  }
+  @keyframes bgShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .page {
+    position: fixed; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    transition: opacity .5s ease;
+  }
+  .page.active { display: flex; }
+  .page.fading-out { opacity: 0; pointer-events: none; }
+  .page.fading-in { animation: fadeIn .6s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    border-radius: 28px;
+  }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 999px;
+    padding: 18px 56px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, rgba(255,255,255,0.35), rgba(255,255,255,0.12));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.5);
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 36px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.6); }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.small { padding: 12px 32px; font-size: 1rem; }
+
+  /* Page 1 */
+  #page-start .subtitle {
+    font-size: clamp(1rem, 2.6vw, 1.5rem);
+    letter-spacing: .35em;
+    text-transform: uppercase;
+    opacity: .85;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  #page-start h1 {
+    font-size: clamp(3rem, 11vw, 8rem);
+    font-weight: 900;
+    text-align: center;
+    line-height: .95;
+    letter-spacing: -.02em;
+    text-shadow: 0 10px 40px rgba(0,0,0,0.35);
+    background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,0.65));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 56px;
+  }
+  #page-start .btn {
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    padding: 26px 110px;
+    letter-spacing: .2em;
+  }
+
+  /* Page 2 */
+  #page-camera { padding: 0; }
+  #camWrap {
+    position: absolute; inset: 0;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  #video, #snapPreview { width: 100%; height: 100%; object-fit: cover; }
+  #snapPreview { display: none; position: absolute; inset: 0; z-index: 2; }
+  #snapPreview.shown { display: block; }
+  #countdown {
+    position: absolute; inset: 0;
+    display: none;
+    align-items: center; justify-content: center;
+    font-size: clamp(8rem, 30vw, 22rem);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 60px rgba(79,124,255,0.9), 0 0 120px rgba(255,79,163,0.7);
+    z-index: 5;
+    pointer-events: none;
+  }
+  #countdown.shown { display: flex; animation: pulseNum .9s ease; }
+  @keyframes pulseNum { 0% { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; transform: scale(1); } 100% { transform: scale(.85); opacity: .9; } }
+  #flashOverlay {
+    position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6;
+  }
+  #flashOverlay.flash { animation: flashAnim .45s ease; }
+  @keyframes flashAnim { 0% { opacity: 0; } 15% { opacity: .95; } 100% { opacity: 0; } }
+  .cam-controls {
+    position: absolute; bottom: 36px; left: 0; right: 0;
+    display: flex; gap: 18px; justify-content: center; z-index: 10;
+  }
+  .cam-controls .btn { padding: 18px 46px; }
+  #shootBtn {
+    font-size: 1.2rem;
+    letter-spacing: .08em;
+    background: linear-gradient(135deg, rgba(255,79,163,0.75), rgba(79,124,255,0.75));
+  }
+
+  /* Page 3 */
+  #countryFlag {
+    width: clamp(140px, 26vw, 300px);
+    max-height: 40vh;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+    animation: flagIn .8s cubic-bezier(.2,1.4,.4,1);
+    background: rgba(255,255,255,0.1);
+  }
+  @keyframes flagIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+  #countryName {
+    font-size: clamp(1.8rem, 5vw, 3.4rem);
+    font-weight: 800;
+    margin-top: 24px;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    text-align: center;
+  }
+  #countryHint { margin-top: 10px; opacity: .7; font-size: .95rem; letter-spacing: .05em; }
+
+  /* Page 4 (Редактор) */
+  #page-editor { justify-content: flex-start; padding: 18px 18px 24px; }
+  #page-editor h2 {
+    font-size: clamp(1.4rem, 3.6vw, 2.4rem);
+    font-weight: 800;
+    margin-bottom: 14px;
+    text-align: center;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+  .editor-layout {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  .editor-col {
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .logo-choice {
+    width: 84px; height: 84px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all .2s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+    padding: 8px;
+  }
+  .logo-choice img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .logo-choice:hover { background: rgba(255,255,255,0.28); transform: scale(1.05); }
+  .logo-choice.selected { border-color: #fff; background: rgba(255,255,255,0.35); box-shadow: 0 0 24px rgba(255,255,255,0.6); }
+  .logo-choice.none { font-size: 2rem; color: #fff; font-weight: 300; }
+  .logo-choice.none.selected { background: rgba(255,79,163,0.35); }
+  
+  /* Новый блок для выбора текста */
+  .text-choice-col {
+    display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
+  }
+  .text-choice-col button {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4);
+    color: white; border-radius: 12px; padding: 8px 12px; cursor: pointer;
+    font-size: 0.85rem; transition: all 0.2s;
+  }
+  .text-choice-col button:hover { background: rgba(255,255,255,0.3); }
+  .text-choice-col button.selected { background: #fff; color: #1e3cff; font-weight: bold; }
+
+  .pointer-bar {
+    width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 1.4rem;
+    opacity: .9;
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+  }
+
+  .photo-stage {
+    position: relative;
+    flex-shrink: 1;
+    max-height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    min-width: 0;
+  }
+  #photoContainer {
+    position: relative;
+    max-height: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.25);
+    line-height: 0;
+  }
+  #basePhoto {
+    display: block;
+    max-height: 100%;
+    max-width: 100%;
+    width: auto; height: auto;
+    object-fit: contain;
+  }
+  #logoTL, #logoTR {
+    position: absolute;
+    top: 3.5%;
+    height: 11%;
+    max-width: 26%;
+    object-fit: contain;
+    display: none;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.35));
+  }
+  #logoTL { left: 3%; }
+  #logoTR { right: 3%; }
+  #bottomGradient {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 20%;
+    background: linear-gradient(to top, rgba(30,60,255,1), rgba(30,60,255,0));
+    transition: background .35s ease;
+  }
+  
+  /* Обновленный контейнер текста и флагов */
+  #bottomTextContainer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 20%;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 0 4% 3.2%;
+    gap: 12px;
+    line-height: 1.2;
+    pointer-events: none; /* Чтобы не мешать кликам */
+  }
+  .bottom-flag {
+    height: clamp(14px, 2.5vh, 24px);
+    width: auto;
+    border-radius: 2px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    display: none;
+  }
+  #bottomText {
+    font-size: clamp(0.75rem, 2.8vh, 1.35rem);
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    word-break: break-word;
+  }
+
+  /* Обновленный нижний ряд контролов */
+  .bottom-controls-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 24px;
+    margin-top: 16px;
+    width: 100%;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .color-palette {
+    display: flex; gap: 12px; align-items: center;
+  }
+  .color-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.7);
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease;
+    flex-shrink: 0;
+  }
+  .color-btn:hover { transform: scale(1.12); }
+  .color-btn.selected { box-shadow: 0 0 0 3px #fff, 0 0 20px rgba(255,255,255,0.8); transform: scale(1.08); }
+
+  #textColorToggle {
+    padding: 10px 20px; font-size: .9rem;
+  }
+  #doneBtn {
+    padding: 16px 48px; font-size: 1.2rem; letter-spacing: .1em;
+    background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(255,255,255,0.18));
+    box-shadow: 0 10px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.7);
+  }
+
+  /* Page 5 */
+  #page-ready { justify-content: flex-start; padding: 28px; }
+  #page-ready h2 {
+    font-size: clamp(1.8rem, 4.5vw, 3rem);
+    font-weight: 900;
+    margin-bottom: 22px;
+    text-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  .ready-layout {
+    display: flex; gap: 32px; align-items: flex-start;
+    width: 100%; max-width: 1100px; justify-content: center;
+    flex-wrap: wrap;
+  }
+  #readyPreview {
+    max-width: min(46vw, 460px);
+    max-height: 62vh;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.25);
+    object-fit: contain;
+  }
+  .mail-box {
+    padding: 30px;
+    display: flex; flex-direction: column; gap: 18px;
+    min-width: 320px;
+    flex: 1;
+    max-width: 460px;
+  }
+  .mail-box h3 { font-size: 1.4rem; font-weight: 800; text-align: center; }
+  #emailInput {
+    padding: 16px 22px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 1.05rem;
+    outline: none;
+    transition: all .2s ease;
+  }
+  #emailInput::placeholder { color: rgba(255,255,255,0.6); }
+  #emailInput:focus { background: rgba(255,255,255,0.3); border-color: #fff; }
+  #sendBtn { width: 100%; }
+  #sendStatus { text-align: center; font-size: .95rem; min-height: 1.2em; opacity: .9; }
+  #skipBtn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-size: .95rem;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 8px;
+    transition: color .2s ease;
+  }
+  #skipBtn:hover { color: #fff; }
+
+  /* Page 6 (Финал) */
+  #page-finale { overflow: hidden; }
+  #finaleTitle {
+    font-size: clamp(2.2rem, 7vw, 5rem);
+    font-weight: 900;
+    text-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    animation: titlePulse 1.4s ease-in-out infinite;
+    z-index: 3;
+    text-align: center;
+  }
+  @keyframes titlePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  
+  /* Обновленная сцена для центровки */
+  #finaleStage {
+    position: relative;
+    width: min(90vw, 1000px);
+    height: 220px;
+    margin-top: 34px;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 5vw; /* Одинаковые отступы слева и справа */
+  }
+  
+  #finaleLogo {
+    height: 90px;
+    max-width: 150px;
+    object-fit: contain;
+    opacity: .85;
+    z-index: 2;
+  }
+  
+  #mailboxIcon {
+    font-size: 5rem;
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,0.4));
+  }
+  
+  #flyingCard {
+    position: absolute; top: 50%; left: 5vw; /* Начинаем от левого паддинга */
+    height: 150px;
+    transform: translateY(-50%) scale(.7);
+    border-radius: 12px;
+    box-shadow: 0 16px 44px rgba(0,0,0,0.5);
+    opacity: 0;
+    z-index: 4;
+  }
+  #flyingCard.fly { animation: flyCard 2.2s cubic-bezier(.45,.05,.55,.95) forwards; }
+  
+  @keyframes flyCard {
+    0% { left: 5vw; opacity: 0; transform: translateY(-50%) scale(.6) rotate(-8deg); }
+    15% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { left: calc(100% - 170px); opacity: 0; transform: translateY(-50%) scale(.35) rotate(10deg); }
+  }
+  #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+  @media (max-width: 860px) {
+    .editor-layout { flex-direction: column; gap: 8px; overflow-y: auto; }
+    .editor-col, .editor-side { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    .logo-choice { width: 60px; height: 60px; }
+    .pointer-bar { display: none; }
+    #readyPreview { max-width: 82vw; max-height: 46vh; }
+    .mail-box { min-width: 0; width: 100%; }
+    .bottom-controls-row { flex-direction: column; gap: 12px; }
+    #finaleStage { flex-direction: column; height: auto; gap: 20px; padding: 0; }
+    #flyingCard.fly { animation: none; opacity: 1; left: auto; position: static; transform: none; height: 100px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page active" id="page-start">
+  <div class="subtitle">Фото-открытка</div>
+  <h1>Экспорт по лицу</h1>
+  <button class="btn" id="startBtn">НАЧАТЬ</button>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page" id="page-camera">
+  <div id="camWrap">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="snapPreview" alt="Снимок">
+    <div id="countdown"></div>
+    <div id="flashOverlay"></div>
+    <div class="cam-controls">
+      <button class="btn small" id="retakeBtn" style="display:none">Переснять</button>
+      <button class="btn" id="shootBtn">Сделать фото</button>
+      <button class="btn" id="nextBtn" style="display:none">Далее</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page" id="page-country">
+  <img id="countryFlag" alt="Флаг страны" src="">
+  <div id="countryName">—</div>
+  <div id="countryHint">Рекомендация подобрана по вашему фото</div>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page" id="page-editor">
+  <h2>Давайте кастомизируем открытку</h2>
+  <div class="editor-layout">
+    <div class="editor-col">
+      <div class="logo-choice" data-side="tl" data-logo="EO'26-1.png"><img src="EO'26-1.png" alt="EO 1" onerror="this.style.display='none'"></div>
+      <div class="logo-choice" data-side="tl" data-logo="EO'26-2.png"><img src="EO'26-2.png" alt="EO 2" onerror="this.style.display='none'"></div>
+      <div class="logo-choice" data-side="tl" data-logo="EO'26-3.png"><img src="EO'26-3.png" alt="EO 3" onerror="this.style.display='none'"></div>
+      <div class="logo-choice none" data-side="tl" data-logo="">✕</div>
+      
+      <!-- Блок выбора текста -->
+      <div class="text-choice-col">
+        <button class="text-choice-btn selected" data-text="1">Текст 1</button>
+        <button class="text-choice-btn" data-text="2">Текст 2</button>
+        <button class="text-choice-btn" data-text="3">Текст 3</button>
+      </div>
+    </div>
+    <div class="pointer-bar">▶</div>
+
+    <div class="photo-stage">
+      <div id="photoContainer">
+        <img id="basePhoto" alt="Открытка">
+        <img id="logoTL" alt="Логотип конференции">
+        <img id="logoTR" alt="Логотип РЭЦ">
+        <div id="bottomGradient"></div>
+        <div id="bottomTextContainer">
+          <img class="bottom-flag" id="bottomFlagLeft" alt="Флаг">
+          <div id="bottomText">Я хочу экспортировать в —</div>
+          <img class="bottom-flag" id="bottomFlagRight" alt="Флаг">
+        </div>
+      </div>
+    </div>
+
+    <div class="pointer-bar">◀</div>
+    <div class="editor-col">
+      <div class="logo-choice" data-side="tr" data-logo="REC-1.png"><img src="REC-1.png" alt="REC 1" onerror="this.style.display='none'"></div>
+      <div class="logo-choice" data-side="tr" data-logo="REC-2.png"><img src="REC-2.png" alt="REC 2" onerror="this.style.display='none'"></div>
+      <div class="logo-choice" data-side="tr" data-logo="REC-3.png"><img src="REC-3.png" alt="REC 3" onerror="this.style.display='none'"></div>
+      <div class="logo-choice none" data-side="tr" data-logo="">✕</div>
+    </div>
+  </div>
+  
+  <!-- Обновленный ряд кнопок -->
+  <div class="bottom-controls-row">
+    <button class="btn small" id="textColorToggle">Текст: белый</button>
+    <div class="color-palette">
+      <button class="color-btn selected" data-color="#1e3cff" style="background:#1e3cff"></button>
+      <button class="color-btn" data-color="#ff3d9a" style="background:#ff3d9a"></button>
+      <button class="color-btn" data-color="#8b2fff" style="background:#8b2fff"></button>
+      <button class="color-btn" data-color="#ff7b2f" style="background:#ff7b2f"></button>
+      <button class="color-btn" data-color="#00c48c" style="background:#00c48c"></button>
+      <button class="color-btn" data-color="#111111" style="background:#111111"></button>
+    </div>
+    <button class="btn" id="doneBtn">Готово</button>
+  </div>
+</div>
+
+<!-- PAGE 5 -->
+<div class="page" id="page-ready">
+  <h2>Открытка готова</h2>
+  <div class="ready-layout">
+    <img id="readyPreview" alt="Готовая открытка">
+    <div class="mail-box glass">
+      <h3>Отправьте фото себе на почту</h3>
+      <input type="email" id="emailInput" placeholder="your@email.com" autocomplete="email">
+      <button class="btn" id="sendBtn" disabled>Отправить</button>
+      <div id="sendStatus"></div>
+      <button id="skipBtn">Пропустить и посмотреть финал →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 6 -->
+<div class="page" id="page-finale">
+  <canvas id="confettiCanvas"></canvas>
+  <div id="finaleTitle">Открытка готова!</div>
+  <div id="finaleStage">
+    <img id="finaleLogo" src="EO'26-2.png" alt="Логотип" onerror="this.style.display='none'">
+    <img id="flyingCard" alt="Открытка">
+    <div id="mailboxIcon">📬</div>
+  </div>
+</div>
+
+<script>
+/* ---------- Утилиты ---------- */
+const $ = (id) => document.getElementById(id);
+const pages = ['page-start','page-camera','page-country','page-editor','page-ready','page-finale'];
+let idleTimer = null;
+let stream = null;
+let capturedPhotoData = null;
+let finalCardData = null;
+let countryName = '';
+let countryCode = '';
+let currentBottomColor = '#1e3cff';
+let textColor = '#fff';
+let currentTextVariant = 1;
+let confettiTimer = null;
+
+/* ---------- Навигация ---------- */
+function showPage(id) {
+  pages.forEach(p => {
+    const el = $(p);
+    if (p === id) {
+      el.classList.add('active');
+      el.classList.remove('fading-out');
+      el.classList.add('fading-in');
+      setTimeout(() => el.classList.remove('fading-in'), 600);
+    } else {
+      el.classList.remove('active','fading-in');
+    }
+  });
+  resetIdleTimer();
+}
+
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    stopCamera();
+    if (confettiTimer) { clearInterval(confettiTimer); confettiTimer = null; }
+    showPage('page-start');
+  }, 60000);
+}
+['click','mousemove','keydown','touchstart','input'].forEach(ev =>
+  document.addEventListener(ev, resetIdleTimer, { passive: true })
+);
+
+/* ---------- Страны ---------- */
+const COUNTRIES = [
+  { code:'af', name:'Афганистан' }, { code:'al', name:'Албания' }, { code:'dz', name:'Алжир' },
+  { code:'ad', name:'Андорра' }, { code:'ao', name:'Ангола' }, { code:'ar', name:'Аргентина' },
+  { code:'am', name:'Армения' }, { code:'au', name:'Австралия' }, { code:'at', name:'Австрия' },
+  { code:'az', name:'Азербайджан' }, { code:'bs', name:'Багамы' }, { code:'bh', name:'Бахрейн' },
+  { code:'bd', name:'Бангладеш' }, { code:'bb', name:'Барбадос' }, { code:'by', name:'Беларусь' },
+  { code:'be', name:'Бельгия' }, { code:'bz', name:'Белиз' }, { code:'bj', name:'Бенин' },
+  { code:'bt', name:'Бутан' }, { code:'bo', name:'Боливия' }, { code:'ba', name:'Босния и Герцеговина' },
+  { code:'bw', name:'Ботсвана' }, { code:'br', name:'Бразилия' }, { code:'bn', name:'Бруней' },
+  { code:'bg', name:'Болгария' }, { code:'bf', name:'Буркина-Фасо' }, { code:'bi', name:'Бурунди' },
+  { code:'kh', name:'Камбоджа' }, { code:'cm', name:'Камерун' }, { code:'ca', name:'Канада' },
+  { code:'cv', name:'Кабо-Верде' }, { code:'cf', name:'Центральноафриканская Республика' }, { code:'td', name:'Чад' },
+  { code:'cl', name:'Чили' }, { code:'cn', name:'Китай' }, { code:'co', name:'Колумбия' },
+  { code:'km', name:'Коморы' }, { code:'cg', name:'Конго' }, { code:'cd', name:'ДР Конго' },
+  { code:'cr', name:'Коста-Рика' }, { code:'ci', name:"Кот-д'Ивуар" }, { code:'hr', name:'Хорватия' },
+  { code:'cu', name:'Куба' }, { code:'cy', name:'Кипр' }, { code:'cz', name:'Чехия' },
+  { code:'dk', name:'Дания' }, { code:'dj', name:'Джибути' }, { code:'dm', name:'Доминика' },
+  { code:'do', name:'Доминикана' }, { code:'ec', name:'Эквадор' }, { code:'eg', name:'Египет' },
+  { code:'sv', name:'Сальвадор' }, { code:'gq', name:'Экваториальная Гвинея' }, { code:'er', name:'Эритрея' },
+  { code:'ee', name:'Эстония' }, { code:'sz', name:'Эсватини' }, { code:'et', name:'Эфиопия' },
+  { code:'fj', name:'Фиджи' }, { code:'fi', name:'Финляндия' }, { code:'fr', name:'Франция' },
+  { code:'ga', name:'Габон' }, { code:'gm', name:'Гамбия' }, { code:'ge', name:'Грузия' },
+  { code:'de', name:'Германия' }, { code:'gh', name:'Гана' }, { code:'gr', name:'Греция' },
+  { code:'gd', name:'Гренада' }, { code:'gt', name:'Гватемала' }, { code:'gn', name:'Гвинея' },
+  { code:'gw', name:'Гвинея-Бисау' }, { code:'gy', name:'Гайана' }, { code:'ht', name:'Гаити' },
+  { code:'hn', name:'Гондурас' }, { code:'hu', name:'Венгрия' }, { code:'is', name:'Исландия' },
+  { code:'in', name:'Индия' }, { code:'id', name:'Индонезия' }, { code:'ir', name:'Иран' },
+  { code:'iq', name:'Ирак' }, { code:'ie', name:'Ирландия' }, { code:'il', name:'Израиль' },
+  { code:'it', name:'Италия' }, { code:'jm', name:'Ямайка' }, { code:'jp', name:'Япония' },
+  { code:'jo', name:'Иордания' }, { code:'kz', name:'Казахстан' }, { code:'ke', name:'Кения' },
+  { code:'ki', name:'Кирибати' }, { code:'kp', name:'КНДР' }, { code:'kr', name:'Южная Корея' },
+  { code:'kw', name:'Кувейт' }, { code:'kg', name:'Кыргызстан' }, { code:'la', name:'Лаос' },
+  { code:'lv', name:'Латвия' }, { code:'lb', name:'Ливан' }, { code:'ls', name:'Лесото' },
+  { code:'lr', name:'Либерия' }, { code:'ly', name:'Ливия' }, { code:'li', name:'Лихтенштейн' },
+  { code:'lt', name:'Литва' }, { code:'lu', name:'Люксембург' }, { code:'mg', name:'Мадагаскар' },
+  { code:'mw', name:'Малави' }, { code:'my', name:'Малайзия' }, { code:'mv', name:'Мальдивы' },
+  { code:'ml', name:'Мали' }, { code:'mt', name:'Мальта' }, { code:'mh', name:'Маршалловы Острова' },
+  { code:'mr', name:'Мавритания' }, { code:'mu', name:'Маврикий' }, { code:'mx', name:'Мексика' },
+  { code:'fm', name:'Микронезия' }, { code:'md', name:'Молдова' }, { code:'mc', name:'Монако' },
+  { code:'mn', name:'Монголия' }, { code:'me', name:'Черногория' }, { code:'ma', name:'Марокко' },
+  { code:'mz', name:'Мозамбик' }, { code:'mm', name:'Мьянма' }, { code:'na', name:'Намибия' },
+  { code:'nr', name:'Науру' }, { code:'np', name:'Непал' }, { code:'nl', name:'Нидерланды' },
+  { code:'nz', name:'Новая Зеландия' }, { code:'ni', name:'Никарагуа' }, { code:'ne', name:'Нигер' },
+  { code:'ng', name:'Нигерия' }, { code:'mk', name:'Северная Македония' }, { code:'no', name:'Норвегия' },
+  { code:'om', name:'Оман' }, { code:'pk', name:'Пакистан' }, { code:'pw', name:'Палау' },
+  { code:'pa', name:'Панама' }, { code:'pg', name:'Папуа — Новая Гвинея' }, { code:'py', name:'Парагвай' },
+  { code:'pe', name:'Перу' }, { code:'ph', name:'Филиппины' }, { code:'pl', name:'Польша' },
+  { code:'pt', name:'Португалия' }, { code:'qa', name:'Катар' }, { code:'ro', name:'Румыния' },
+  { code:'ru', name:'Россия' }, { code:'rw', name:'Руанда' }, { code:'kn', name:'Сент-Китс и Невис' },
+  { code:'lc', name:'Сент-Люсия' }, { code:'vc', name:'Сент-Винсент и Гренадины' }, { code:'ws', name:'Самоа' },
+  { code:'sm', name:'Сан-Марино' }, { code:'st', name:'Сан-Томе и Принсипи' }, { code:'sa', name:'Саудовская Аравия' },
+  { code:'sn', name:'Сенегал' }, { code:'rs', name:'Сербия' }, { code:'sc', name:'Сейшелы' },
+  { code:'sl', name:'Сьерра-Леоне' }, { code:'sg', name:'Сингапур' }, { code:'sk', name:'Словакия' },
+  { code:'si', name:'Словения' }, { code:'sb', name:'Соломоновы Острова' }, { code:'so', name:'Сомали' },
+  { code:'za', name:'ЮАР' }, { code:'ss', name:'Южный Судан' }, { code:'es', name:'Испания' },
+  { code:'lk', name:'Шри-Ланка' }, { code:'sd', name:'Судан' }, { code:'sr', name:'Суринам' },
+  { code:'se', name:'Швеция' }, { code:'ch', name:'Швейцария' }, { code:'sy', name:'Сирия' },
+  { code:'tw', name:'Тайвань' }, { code:'tj', name:'Таджикистан' }, { code:'tz', name:'Танзания' },
+  { code:'th', name:'Таиланд' }, { code:'tl', name:'Восточный Тимор' }, { code:'tg', name:'Того' },
+  { code:'to', name:'Тонга' }, { code:'tt', name:'Тринидад и Тобаго' }, { code:'tn', name:'Тунис' },
+  { code:'tr', name:'Турция' }, { code:'tm', name:'Туркменистан' }, { code:'tv', name:'Тувалу' },
+  { code:'ug', name:'Уганда' }, { code:'ua', name:'Украина' }, { code:'ae', name:'ОАЭ' },
+  { code:'gb', name:'Великобритания' }, { code:'us', name:'США' }, { code:'uy', name:'Уругвай' },
+  { code:'uz', name:'Узбекистан' }, { code:'vu', name:'Вануату' }, { code:'va', name:'Ватикан' },
+  { code:'ve', name:'Венесуэла' }, { code:'vn', name:'Вьетнам' }, { code:'ye', name:'Йемен' },
+  { code:'zm', name:'Замбия' }, { code:'zw', name:'Зимбабве' }
+];
+
+/* ---------- Камера ---------- */
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    const v = $('video');
+    v.srcObject = stream;
+    await v.play();
+    v.style.display = 'block';
+    $('snapPreview').classList.remove('shown');
+    $('shootBtn').style.display = 'inline-block';
+    $('shootBtn').disabled = false;
+    $('retakeBtn').style.display = 'none';
+    $('nextBtn').style.display = 'none';
+    capturedPhotoData = null;
+  } catch (e) {
+    alert('Не удалось получить доступ к камере. Разрешите доступ и попробуйте снова.');
+    console.error(e);
+    showPage('page-start');
+  }
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $('video').srcObject = null;
+}
+
+$('startBtn').addEventListener('click', () => {
+  showPage('page-camera');
+  startCamera();
+});
+
+/* ---------- Съёмка ---------- */
+$('shootBtn').addEventListener('click', () => {
+  if (!stream) return;
+  $('shootBtn').disabled = true;
+  let n = 3;
+  const cd = $('countdown');
+  cd.classList.remove('shown');
+  void cd.offsetWidth;
+  cd.classList.add('shown');
+  cd.textContent = n;
+  const tick = () => {
+    n--;
+    if (n > 0) {
+      cd.classList.remove('shown'); void cd.offsetWidth; cd.classList.add('shown');
+      cd.textContent = n;
+      setTimeout(tick, 1000);
+    } else {
+      cd.classList.remove('shown');
+      takeSnapshot();
+    }
+  };
+  setTimeout(tick, 1000);
+});
+
+function takeSnapshot() {
+  const v = $('video');
+  const canvas = document.createElement('canvas');
+  canvas.width = v.videoWidth || 1280;
+  canvas.height = v.videoHeight || 720;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+  capturedPhotoData = canvas.toDataURL('image/jpeg', 0.92);
+
+  const flash = $('flashOverlay');
+  flash.classList.remove('flash'); void flash.offsetWidth; flash.classList.add('flash');
+
+  const prev = $('snapPreview');
+  prev.src = capturedPhotoData;
+  prev.classList.add('shown');
+
+  $('shootBtn').style.display = 'none';
+  $('shootBtn').disabled = false;
+  $('retakeBtn').style.display = 'inline-block';
+  $('nextBtn').style.display = 'inline-block';
+}
+
+$('retakeBtn').addEventListener('click', () => {
+  $('snapPreview').classList.remove('shown');
+  $('retakeBtn').style.display = 'none';
+  $('nextBtn').style.display = 'none';
+  $('shootBtn').style.display = 'inline-block';
+  $('shootBtn').disabled = false;
+  capturedPhotoData = null;
+});
+
+/* ---------- Подбор страны ---------- */
+function pickCountryFromPhoto(dataURL, cb) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      const s = 64;
+      c.width = s; c.height = s;
+      const cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, s, s);
+      const data = cx.getImageData(0, 0, s, s).data;
+      let code = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        code += data[i] + data[i+1] + data[i+2];
+      }
+      const bin = code.toString(2);
+      let sum = 0;
+      for (const ch of bin) sum += (ch === '1' ? 1 : 0);
+      while (sum > 170) {
+        sum = String(sum).split('').reduce((a, d) => a + (+d), 0);
+      }
+      const idx = sum % COUNTRIES.length;
+      cb(COUNTRIES[idx]);
+    } catch (e) {
+      console.error('pickCountry error:', e);
+      cb(COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)]);
+    }
+  };
+  img.onerror = () => cb(COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)]);
+  img.src = dataURL;
+}
+
+function flagUrl(code) {
+  return 'https://flagcdn.com/w320/' + code + '.png';
+}
+
+$('nextBtn').addEventListener('click', () => {
+  if (!capturedPhotoData) return;
+  stopCamera();
+
+  pickCountryFromPhoto(capturedPhotoData, (country) => {
+    countryName = country.name;
+    countryCode = country.code;
+    const flagImg = $('countryFlag');
+    flagImg.src = flagUrl(country.code);
+    flagImg.alt = 'Флаг: ' + country.name;
+    flagImg.onerror = () => {
+      flagImg.style.display = 'none';
+      $('countryName').textContent = country.name;
+    };
+    $('countryName').textContent = country.name;
+    
+    // Устанавливаем флаги на открытке
+    $('bottomFlagLeft').src = flagUrl(country.code);
+    $('bottomFlagRight').src = flagUrl(country.code);
+    $('bottomFlagLeft').style.display = 'block';
+    $('bottomFlagRight').style.display = 'block';
+
+    showPage('page-country');
+
+    setTimeout(() => {
+      const cp = $('page-country');
+      cp.classList.add('fading-out');
+      setTimeout(() => {
+        cp.classList.remove('fading-out');
+        openEditor();
+      }, 500);
+    }, 2000);
+  });
+});
+
+/* ---------- Редактор ---------- */
+function updateBottomText() {
+  const textEl = $('bottomText');
+  if (currentTextVariant === 1) {
+    textEl.textContent = 'Я хочу экспортировать в ' + countryName;
+  } else if (currentTextVariant === 2) {
+    textEl.textContent = 'Экспорт в ' + countryName + ' мне к лицу!';
+  } else if (currentTextVariant === 3) {
+    textEl.textContent = 'Мой товар покорит рынок ' + countryName;
+  }
+}
+
+function openEditor() {
+  $('basePhoto').src = capturedPhotoData;
+  selectLogo('tl', "EO'26-1.png");
+  selectLogo('tr', 'REC-1.png');
+  applyBottomColor(currentBottomColor);
+  applyTextColor(textColor);
+  updateBottomText();
+  showPage('page-editor');
+}
+
+function selectLogo(side, file) {
+  const targetImg = side === 'tl' ? $('logoTL') : $('logoTR');
+  if (file) {
+    targetImg.src = file;
+    targetImg.style.display = 'block';
+  } else {
+    targetImg.removeAttribute('src');
+    targetImg.style.display = 'none';
+  }
+  document.querySelectorAll(`.logo-choice[data-side="${side}"]`).forEach(el => {
+    el.classList.toggle('selected', el.dataset.logo === file);
+  });
+}
+
+document.querySelectorAll('.logo-choice').forEach(el => {
+  el.addEventListener('click', () => {
+    selectLogo(el.dataset.side, el.dataset.logo);
+    resetIdleTimer();
+  });
+});
+
+// Обработчики кнопок выбора текста
+document.querySelectorAll('.text-choice-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.text-choice-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    currentTextVariant = parseInt(btn.dataset.text);
+    updateBottomText();
+    resetIdleTimer();
+  });
+});
+
+function applyBottomColor(hex) {
+  currentBottomColor = hex;
+  const rgb = hexToRgb(hex);
+  const grad = $('bottomGradient');
+  grad.style.background = `linear-gradient(to top, rgba(${rgb.r},${rgb.g},${rgb.b},1), rgba(${rgb.r},${rgb.g},${rgb.b},0))`;
+  document.querySelectorAll('.color-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.color === hex);
+  });
+}
+document.querySelectorAll('.color-btn').forEach(b => {
+  b.addEventListener('click', () => { applyBottomColor(b.dataset.color); resetIdleTimer(); });
+});
+
+function applyTextColor(color) {
+  textColor = color;
+  $('bottomText').style.color = color;
+  $('textColorToggle').textContent = color === '#fff' ? 'Текст: белый' : 'Текст: чёрный';
+}
+$('textColorToggle').addEventListener('click', () => {
+  applyTextColor(textColor === '#fff' ? '#000' : '#fff');
+  resetIdleTimer();
+});
+
+/* ================================================================
+   ВАЛИДАЦИЯ EMAIL И АКТИВАЦИЯ КНОПКИ
+   ================================================================ */
+function validateEmail() {
+  const v = $('emailInput').value.trim();
+  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  $('sendBtn').disabled = !ok;
+}
+$('emailInput').addEventListener('input', () => {
+  validateEmail();
+  resetIdleTimer();
+});
+$('emailInput').addEventListener('change', validateEmail);
+$('emailInput').addEventListener('blur', validateEmail);
+
+/* ================================================================
+   ОБРАБОТЧИК КНОПКИ «ГОТОВО»
+   ================================================================ */
+$('doneBtn').addEventListener('click', async () => {
+  const btn = $('doneBtn');
+  btn.disabled = true;
+  btn.textContent = 'Создаём…';
+  try {
+    finalCardData = await renderFinalCard();
+    $('readyPreview').src = finalCardData;
+    // Сброс состояния формы отправки
+    $('emailInput').value = '';
+    $('sendBtn').disabled = true;
+    $('sendStatus').textContent = '';
+    showPage('page-ready');
+  } catch (err) {
+    console.error('renderFinalCard error:', err);
+    alert('Не удалось создать открытку: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Готово';
+  }
+});
+
+/* ---------- Хелперы цвета и изображений ---------- */
+function hexToRgb(hex) {
+  return {
+    r: parseInt(hex.slice(1, 3), 16),
+    g: parseInt(hex.slice(3, 5), 16),
+    b: parseInt(hex.slice(5, 7), 16)
+  };
+}
+
+function waitImage(imgEl) {
+  return new Promise((resolve) => {
+    if (imgEl.complete && imgEl.naturalWidth > 0) return resolve();
+    const done = () => { cleanup(); resolve(); };
+    const cleanup = () => {
+      imgEl.removeEventListener('load', done);
+      imgEl.removeEventListener('error', done);
+    };
+    imgEl.addEventListener('load', done, { once: true });
+    imgEl.addEventListener('error', done, { once: true });
+    setTimeout(done, 3000);
+  });
+}
+
+function isLogoVisible(img) {
+  return img
+    && img.style.display !== 'none'
+    && img.getAttribute('src')
+    && img.naturalWidth > 0;
+}
+
+function drawImgContain(ctx, imgEl, x, y, w, h) {
+  return new Promise((resolve) => {
+    const draw = () => {
+      try {
+        const iw = imgEl.naturalWidth || w;
+        const ih = imgEl.naturalHeight || h;
+        if (!iw || !ih) return resolve();
+        const scale = Math.min(w / iw, h / ih);
+        const dw = iw * scale, dh = ih * scale;
+        const dx = x + (w - dw) / 2;
+        const dy = y + (h - dh) / 2;
+        ctx.drawImage(imgEl, dx, dy, dw, dh);
+      } catch (e) {
+        console.warn('drawImgContain error:', e);
+      }
+      resolve();
+    };
+    if (imgEl.complete && imgEl.naturalWidth > 0) draw();
+    else {
+      imgEl.addEventListener('load', draw, { once: true });
+      imgEl.addEventListener('error', () => resolve(), { once: true });
+      setTimeout(draw, 3000);
+    }
+  });
+}
+
+function wrapText(ctx, text, cx, y, maxW, lineH) {
+  const words = text.split(' ');
+  let line = '';
+  const lines = [];
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line); line = w;
+    } else { line = test; }
+  }
+  if (line) lines.push(line);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    ctx.fillText(lines[i], cx, y - (lines.length - 1 - i) * lineH);
+  }
+}
+
+function toSafeImage(imgEl) {
+  return new Promise((resolve) => {
+    try {
+      const src = imgEl.getAttribute('src');
+      if (!src) return resolve(null);
+
+      if (src.startsWith('data:') || src.startsWith('blob:')) {
+        const safe = new Image();
+        safe.onload = () => resolve(safe);
+        safe.onerror = () => resolve(null);
+        safe.src = src;
+        return;
+      }
+
+      fetch(src, { mode: 'cors', credentials: 'same-origin' })
+        .then(r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.blob();
+        })
+        .then(blob => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const safe = new Image();
+            safe.onload = () => resolve(safe);
+            safe.onerror = () => resolve(null);
+            safe.src = reader.result;
+          };
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        })
+        .catch(err => {
+          console.warn('toSafeImage fetch failed for', src, err);
+          resolve(null);
+        });
+    } catch (e) {
+      console.warn('toSafeImage error:', e);
+      resolve(null);
+    }
+  });
+}
+
+/* ---------- Рендер финальной карточки ---------- */
+async function renderFinalCard() {
+  const baseImg = $('basePhoto');
+  if (!baseImg.src) throw new Error('Нет фото');
+  await waitImage(baseImg);
+
+  const safeBase = await toSafeImage(baseImg);
+  if (!safeBase) throw new Error('Не удалось загрузить фото');
+
+  const W = safeBase.naturalWidth || 1280;
+  const H = safeBase.naturalHeight || 720;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.drawImage(safeBase, 0, 0, W, H);
+
+  const tl = $('logoTL');
+  if (isLogoVisible(tl)) {
+    const safeTL = await toSafeImage(tl);
+    if (safeTL) await drawImgContain(ctx, safeTL, W * 0.03, H * 0.035, W * 0.20, H * 0.11);
+  }
+  
+  const tr = $('logoTR');
+  if (isLogoVisible(tr)) {
+    const safeTR = await toSafeImage(tr);
+    if (safeTR) await drawImgContain(ctx, safeTR, W - W * 0.03 - W * 0.20, H * 0.035, W * 0.20, H * 0.11);
+  }
+
+  // Нижний градиент
+  const gradH = H * 0.2;
+  const g = ctx.createLinearGradient(0, H - gradH, 0, H);
+  const rgb = hexToRgb(currentBottomColor);
+  g.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+  g.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},1)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, H - gradH, W, gradH);
+
+  // Текст и флаги
+  const text = $('bottomText').textContent;
+  
+  // Настройки шрифта
+  const fontSize = Math.round(Math.max(H * 0.038, 16)); // Чуть увеличили
+  ctx.font = `700 ${fontSize}px 'Segoe UI', sans-serif`;
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 12;
+
+  // Рисуем флаги и текст
+  const flagSize = fontSize * 1.2;
+  const flagGap = fontSize * 0.8;
+  
+  // Временно рисуем текст, чтобы измерить ширину
+  const textWidth = ctx.measureText(text).width;
+  
+  // Позиция по центру
+  const centerX = W / 2;
+  const textY = H - H * 0.045;
+
+  // Левый флаг
+  const leftFlagEl = $('bottomFlagLeft');
+  if (leftFlagEl && leftFlagEl.style.display !== 'none' && leftFlagEl.src) {
+    const safeLeftFlag = await toSafeImage(leftFlagEl);
+    if (safeLeftFlag) {
+      const fx = centerX - (textWidth / 2) - flagGap - flagSize;
+      const fy = textY - flagSize + (fontSize * 0.2);
+      ctx.drawImage(safeLeftFlag, fx, fy, flagSize * 1.5, flagSize);
+    }
+  }
+
+  // Правый флаг
+  const rightFlagEl = $('bottomFlagRight');
+  if (rightFlagEl && rightFlagEl.style.display !== 'none' && rightFlagEl.src) {
+    const safeRightFlag = await toSafeImage(rightFlagEl);
+    if (safeRightFlag) {
+      const fx = centerX + (textWidth / 2) + flagGap;
+      const fy = textY - flagSize + (fontSize * 0.2);
+      ctx.drawImage(safeRightFlag, fx, fy, flagSize * 1.5, flagSize);
+    }
+  }
+
+  // Рисуем сам текст
+  wrapText(ctx, text, centerX, textY, W * 0.75, Math.round(fontSize * 1.3));
+
+  try {
+    return canvas.toDataURL('image/jpeg', 0.92);
+  } catch (e) {
+    throw new Error('Изображение содержит элемент с другого домена. ' + e.message);
+  }
+}
+
+/* ================================================================
+   ОТПРАВКА ПОЧТЫ
+   ================================================================ */
+$('sendBtn').addEventListener('click', async () => {
+  if (!finalCardData) return;
+  const email = $('emailInput').value.trim();
+  $('sendBtn').disabled = true;
+  $('sendStatus').textContent = 'Отправляем…';
+
+  const gatewayUrl = 'https://d5d2irc8r7u6f5psqin7.sk0vql13.apigw.yandexcloud.net/send';
+
+  try {
+    const response = await fetch(gatewayUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: email,
+        image: finalCardData
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Ошибка сервера: ' + response.status);
+    }
+
+    $('sendStatus').textContent = 'Отправлено!';
+    setTimeout(startFinale, 700);
+  } catch (err) {
+    console.error(err);
+    $('sendStatus').textContent = 'Ошибка отправки. Проверьте соединение.';
+    $('sendBtn').disabled = false;
+  }
+});
+
+/* ---------- Кнопка «Пропустить» ---------- */
+$('skipBtn').addEventListener('click', () => {
+  if (!finalCardData) return;
+  startFinale();
+});
+
+/* ---------- Финал ---------- */
+function startFinale() {
+  $('flyingCard').src = finalCardData;
+  // Логотип теперь жестко задан в HTML (EO'26-2.png)
+
+  showPage('page-finale');
+
+  const card = $('flyingCard');
+  card.classList.remove('fly');
+  void card.offsetWidth;
+  card.classList.add('fly');
+
+  if (confettiTimer) { clearInterval(confettiTimer); confettiTimer = null; }
+  launchConfettiBurst();
+  confettiTimer = setInterval(launchConfettiBurst, 900);
+
+  setTimeout(() => {
+    if (confettiTimer) { clearInterval(confettiTimer); confettiTimer = null; }
+    showPage('page-start');
+  }, 5000);
+}
+
+function launchConfettiBurst() {
+  confetti({
+    particleCount: 70,
+    spread: 80,
+    startVelocity: 45,
+    origin: { x: 0.15 + Math.random() * 0.7, y: 0.15 + Math.random() * 0.4 },
+    colors: ['#4f7cff','#ff3d9a','#8b2fff','#ff7b2f','#ffffff','#00c48c'],
+    ticks: 160,
+    scalar: 1.1
+  });
+}
+
+/* ---------- Инициализация ---------- */
+resetIdleTimer();
+</script>
+</body>
+</html>
