@@ -11,7 +11,7 @@
     --glass-bg: rgba(255,255,255,0.15);
     --glass-border: rgba(255,255,255,0.35);
     --glass-shadow: 0 8px 32px rgba(0,0,0,0.18);
- }
+  }
   html, body { height: 100%; overflow: hidden; }
   body {
     font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
@@ -91,10 +91,18 @@
     -webkit-text-fill-color: transparent;
     margin-bottom: 56px;
   }
+  .start-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+  }
   #page-start .btn {
-    font-size: clamp(1.3rem, 3vw, 2rem);
-    padding: 26px 110px;
-    letter-spacing: .2em;
+    font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+    padding: 22px 80px;
+    letter-spacing: .1em;
+    width: 100%;
+    max-width: 400px;
   }
 
   /* Page 2 */
@@ -157,7 +165,7 @@
   }
   #countryHint { margin-top: 10px; opacity: .7; font-size: .95rem; letter-spacing: .05em; }
 
-  /* Page 4 (Редактор) */
+  /* Page 4 */
   #page-editor { justify-content: flex-start; padding: 18px 18px 24px; }
   #page-editor h2 {
     font-size: clamp(1.4rem, 3.6vw, 2.4rem);
@@ -199,7 +207,6 @@
   .logo-choice.none { font-size: 2rem; color: #fff; font-weight: 300; }
   .logo-choice.none.selected { background: rgba(255,79,163,0.35); }
   
-  /* Новый блок для выбора текста */
   .text-choice-col {
     display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
   }
@@ -262,7 +269,6 @@
     transition: background .35s ease;
   }
   
-  /* Обновленный контейнер текста и флагов */
   #bottomTextContainer {
     position: absolute;
     bottom: 0; left: 0; right: 0;
@@ -271,7 +277,7 @@
     padding: 0 4% 3.2%;
     gap: 12px;
     line-height: 1.2;
-    pointer-events: none; /* Чтобы не мешать кликам */
+    pointer-events: none;
   }
   .bottom-flag {
     height: clamp(14px, 2.5vh, 24px);
@@ -289,7 +295,6 @@
     word-break: break-word;
   }
 
-  /* Обновленный нижний ряд контролов */
   .bottom-controls-row {
     display: flex; align-items: center; justify-content: center;
     gap: 24px;
@@ -364,6 +369,7 @@
   #emailInput::placeholder { color: rgba(255,255,255,0.6); }
   #emailInput:focus { background: rgba(255,255,255,0.3); border-color: #fff; }
   #sendBtn { width: 100%; }
+  #downloadBtn { width: 100%; background: linear-gradient(135deg, rgba(79,124,255,0.6), rgba(30,60,255,0.8)); border-color: rgba(255,255,255,0.6); }
   #sendStatus { text-align: center; font-size: .95rem; min-height: 1.2em; opacity: .9; }
   #skipBtn {
     background: none;
@@ -377,7 +383,7 @@
   }
   #skipBtn:hover { color: #fff; }
 
-  /* Page 6 (Финал) */
+  /* Page 6 */
   #page-finale { overflow: hidden; }
   #finaleTitle {
     font-size: clamp(2.2rem, 7vw, 5rem);
@@ -389,7 +395,6 @@
   }
   @keyframes titlePulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
   
-  /* Обновленная сцена для центровки */
   #finaleStage {
     position: relative;
     width: min(90vw, 1000px);
@@ -399,7 +404,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 5vw; /* Одинаковые отступы слева и справа */
+    padding: 0 5vw;
   }
   
   #finaleLogo {
@@ -416,7 +421,7 @@
   }
   
   #flyingCard {
-    position: absolute; top: 50%; left: 5vw; /* Начинаем от левого паддинга */
+    position: absolute; top: 50%; left: 5vw;
     height: 150px;
     transform: translateY(-50%) scale(.7);
     border-radius: 12px;
@@ -453,7 +458,11 @@
 <div class="page active" id="page-start">
   <div class="subtitle">Фото-открытка</div>
   <h1>Экспорт по лицу</h1>
-  <button class="btn" id="startBtn">НАЧАТЬ</button>
+  <div class="start-buttons">
+    <button class="btn" id="startBtn">Сделать фото</button>
+    <button class="btn" id="uploadBtn">Загрузить фото</button>
+    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+  </div>
 </div>
 
 <!-- PAGE 2 -->
@@ -488,7 +497,6 @@
       <div class="logo-choice" data-side="tl" data-logo="EO'26-3.png"><img src="EO'26-3.png" alt="EO 3" onerror="this.style.display='none'"></div>
       <div class="logo-choice none" data-side="tl" data-logo="">✕</div>
       
-      <!-- Блок выбора текста -->
       <div class="text-choice-col">
         <button class="text-choice-btn selected" data-text="1">Текст 1</button>
         <button class="text-choice-btn" data-text="2">Текст 2</button>
@@ -520,7 +528,6 @@
     </div>
   </div>
   
-  <!-- Обновленный ряд кнопок -->
   <div class="bottom-controls-row">
     <button class="btn small" id="textColorToggle">Текст: белый</button>
     <div class="color-palette">
@@ -545,6 +552,7 @@
       <input type="email" id="emailInput" placeholder="your@email.com" autocomplete="email">
       <button class="btn" id="sendBtn" disabled>Отправить</button>
       <div id="sendStatus"></div>
+      <button class="btn" id="downloadBtn">Скачать открытку</button>
       <button id="skipBtn">Пропустить и посмотреть финал →</button>
     </div>
   </div>
@@ -673,6 +681,218 @@ const COUNTRIES = [
   { code:'zm', name:'Замбия' }, { code:'zw', name:'Зимбабве' }
 ];
 
+/* ---------- Склонение стран ---------- */
+const COUNTRIES_DECLENSIONS = {
+  'Австралия': { vin: 'Австралию', gen: 'Австралии' },
+  'Австрия': { vin: 'Австрию', gen: 'Австрии' },
+  'Албания': { vin: 'Албанию', gen: 'Албании' },
+  'Алжир': { vin: 'Алжир', gen: 'Алжира' },
+  'Ангола': { vin: 'Анголу', gen: 'Анголы' },
+  'Андорра': { vin: 'Андорру', gen: 'Андорры' },
+  'Аргентина': { vin: 'Аргентину', gen: 'Аргентины' },
+  'Армения': { vin: 'Армению', gen: 'Армении' },
+  'Афганистан': { vin: 'Афганистан', gen: 'Афганистана' },
+  'Багамы': { vin: 'Багамы', gen: 'Багам' },
+  'Бангладеш': { vin: 'Бангладеш', gen: 'Бангладеш' },
+  'Барбадос': { vin: 'Барбадос', gen: 'Барбадоса' },
+  'Бахрейн': { vin: 'Бахрейн', gen: 'Бахрейна' },
+  'Беларусь': { vin: 'Беларусь', gen: 'Беларуси' },
+  'Бельгия': { vin: 'Бельгию', gen: 'Бельгии' },
+  'Бенин': { vin: 'Бенин', gen: 'Бенина' },
+  'Болгария': { vin: 'Болгарию', gen: 'Болгарии' },
+  'Боливия': { vin: 'Боливию', gen: 'Боливии' },
+  'Босния и Герцеговина': { vin: 'Боснию и Герцеговину', gen: 'Боснии и Герцеговины' },
+  'Ботсвана': { vin: 'Ботсвану', gen: 'Ботсваны' },
+  'Бразилия': { vin: 'Бразилию', gen: 'Бразилии' },
+  'Бруней': { vin: 'Бруней', gen: 'Брунея' },
+  'Бурунди': { vin: 'Бурунди', gen: 'Бурунди' },
+  'Бутан': { vin: 'Бутан', gen: 'Бутана' },
+  'Вануату': { vin: 'Вануату', gen: 'Вануату' },
+  'Ватикан': { vin: 'Ватикан', gen: 'Ватикана' },
+  'Великобритания': { vin: 'Великобританию', gen: 'Великобритании' },
+  'Венгрия': { vin: 'Венгрию', gen: 'Венгрии' },
+  'Венесуэла': { vin: 'Венесуэлу', gen: 'Венесуэлы' },
+  'Вьетнам': { vin: 'Вьетнам', gen: 'Вьетнама' },
+  'Габон': { vin: 'Габон', gen: 'Габона' },
+  'Гайана': { vin: 'Гайану', gen: 'Гайаны' },
+  'Гамбия': { vin: 'Гамбию', gen: 'Гамбии' },
+  'Гана': { vin: 'Гану', gen: 'Ганы' },
+  'Гаити': { vin: 'Гаити', gen: 'Гаити' },
+  'Гватемала': { vin: 'Гватемалу', gen: 'Гватемалы' },
+  'Гвинея': { vin: 'Гвинею', gen: 'Гвинеи' },
+  'Гвинея-Бисау': { vin: 'Гвинею-Бисау', gen: 'Гвинеи-Бисау' },
+  'Германия': { vin: 'Германию', gen: 'Германии' },
+  'Гондурас': { vin: 'Гондурас', gen: 'Гондураса' },
+  'Гренада': { vin: 'Гренаду', gen: 'Гренады' },
+  'Греция': { vin: 'Грецию', gen: 'Греции' },
+  'Грузия': { vin: 'Грузию', gen: 'Грузии' },
+  'Дания': { vin: 'Данию', gen: 'Дании' },
+  'Джибути': { vin: 'Джибути', gen: 'Джибути' },
+  'Доминика': { vin: 'Доминику', gen: 'Доминики' },
+  'Доминикана': { vin: 'Доминикану', gen: 'Доминиканы' },
+  'Египет': { vin: 'Египет', gen: 'Египта' },
+  'Замбия': { vin: 'Замбию', gen: 'Замбии' },
+  'Зимбабве': { vin: 'Зимбабве', gen: 'Зимбабве' },
+  'Израиль': { vin: 'Израиль', gen: 'Израиля' },
+  'Индия': { vin: 'Индию', gen: 'Индии' },
+  'Индонезия': { vin: 'Индонезию', gen: 'Индонезии' },
+  'Иордания': { vin: 'Иорданию', gen: 'Иордании' },
+  'Ирак': { vin: 'Ирак', gen: 'Ирака' },
+  'Иран': { vin: 'Иран', gen: 'Ирана' },
+  'Ирландия': { vin: 'Ирландию', gen: 'Ирландии' },
+  'Исландия': { vin: 'Исландию', gen: 'Исландии' },
+  'Испания': { vin: 'Испанию', gen: 'Испании' },
+  'Италия': { vin: 'Италию', gen: 'Италии' },
+  'Йемен': { vin: 'Йемен', gen: 'Йемена' },
+  'Кабо-Верде': { vin: 'Кабо-Верде', gen: 'Кабо-Верде' },
+  'Казахстан': { vin: 'Казахстан', gen: 'Казахстана' },
+  'Камбоджа': { vin: 'Камбоджу', gen: 'Камбоджи' },
+  'Камерун': { vin: 'Камерун', gen: 'Камеруна' },
+  'Канада': { vin: 'Канаду', gen: 'Канады' },
+  'Катар': { vin: 'Катар', gen: 'Катара' },
+  'Кения': { vin: 'Кению', gen: 'Кении' },
+  'Кипр': { vin: 'Кипр', gen: 'Кипра' },
+  'Кирибати': { vin: 'Кирибати', gen: 'Кирибати' },
+  'Китай': { vin: 'Китай', gen: 'Китая' },
+  'КНДР': { vin: 'КНДР', gen: 'КНДР' },
+  'Колумбия': { vin: 'Колумбию', gen: 'Колумбии' },
+  'Коморы': { vin: 'Коморы', gen: 'Комор' },
+  'Конго': { vin: 'Конго', gen: 'Конго' },
+  'Коста-Рика': { vin: 'Коста-Рику', gen: 'Коста-Рики' },
+  'Кот-д\'Ивуар': { vin: 'Кот-д\'Ивуар', gen: 'Кот-д\'Ивуара' },
+  'Куба': { vin: 'Кубу', gen: 'Кубы' },
+  'Кувейт': { vin: 'Кувейт', gen: 'Кувейта' },
+  'Кыргызстан': { vin: 'Кыргызстан', gen: 'Кыргызстана' },
+  'Лаос': { vin: 'Лаос', gen: 'Лаоса' },
+  'Латвия': { vin: 'Латвию', gen: 'Латвии' },
+  'Лесото': { vin: 'Лесото', gen: 'Лесото' },
+  'Либерия': { vin: 'Либерию', gen: 'Либерии' },
+  'Ливан': { vin: 'Ливан', gen: 'Ливана' },
+  'Ливия': { vin: 'Ливию', gen: 'Ливии' },
+  'Литва': { vin: 'Литву', gen: 'Литвы' },
+  'Лихтенштейн': { vin: 'Лихтенштейн', gen: 'Лихтенштейна' },
+  'Люксембург': { vin: 'Люксембург', gen: 'Люксембурга' },
+  'Маврикий': { vin: 'Маврикий', gen: 'Маврикия' },
+  'Мавритания': { vin: 'Мавританию', gen: 'Мавритании' },
+  'Мадагаскар': { vin: 'Мадагаскар', gen: 'Мадагаскара' },
+  'Малави': { vin: 'Малави', gen: 'Малави' },
+  'Малайзия': { vin: 'Малайзию', gen: 'Малайзии' },
+  'Мали': { vin: 'Мали', gen: 'Мали' },
+  'Мальдивы': { vin: 'Мальдивы', gen: 'Мальдив' },
+  'Мальта': { vin: 'Мальту', gen: 'Мальты' },
+  'Марокко': { vin: 'Марокко', gen: 'Марокко' },
+  'Маршалловы Острова': { vin: 'Маршалловы Острова', gen: 'Маршалловых Островов' },
+  'Мексика': { vin: 'Мексику', gen: 'Мексики' },
+  'Микронезия': { vin: 'Микронезию', gen: 'Микронезии' },
+  'Мозамбик': { vin: 'Мозамбик', gen: 'Мозамбика' },
+  'Молдова': { vin: 'Молдову', gen: 'Молдовы' },
+  'Монако': { vin: 'Монако', gen: 'Монако' },
+  'Монголия': { vin: 'Монголию', gen: 'Монголии' },
+  'Мьянма': { vin: 'Мьянму', gen: 'Мьянмы' },
+  'Намибия': { vin: 'Намибию', gen: 'Намибии' },
+  'Науру': { vin: 'Науру', gen: 'Науру' },
+  'Непал': { vin: 'Непал', gen: 'Непала' },
+  'Нигер': { vin: 'Нигер', gen: 'Нигера' },
+  'Нигерия': { vin: 'Нигерию', gen: 'Нигерии' },
+  'Нидерланды': { vin: 'Нидерланды', gen: 'Нидерландов' },
+  'Никарагуа': { vin: 'Никарагуа', gen: 'Никарагуа' },
+  'Новая Зеландия': { vin: 'Новую Зеландию', gen: 'Новой Зеландии' },
+  'Норвегия': { vin: 'Норвегию', gen: 'Норвегии' },
+  'ОАЭ': { vin: 'ОАЭ', gen: 'ОАЭ' },
+  'Оман': { vin: 'Оман', gen: 'Омана' },
+  'Пакистан': { vin: 'Пакистан', gen: 'Пакистана' },
+  'Палау': { vin: 'Палау', gen: 'Палау' },
+  'Панама': { vin: 'Панаму', gen: 'Панамы' },
+  'Папуа — Новая Гвинея': { vin: 'Папуа — Новую Гвинею', gen: 'Папуа — Новой Гвинеи' },
+  'Парагвай': { vin: 'Парагвай', gen: 'Парагвая' },
+  'Перу': { vin: 'Перу', gen: 'Перу' },
+  'Польша': { vin: 'Польшу', gen: 'Польши' },
+  'Португалия': { vin: 'Португалию', gen: 'Португалии' },
+  'Россия': { vin: 'Россию', gen: 'России' },
+  'Руанда': { vin: 'Руанду', gen: 'Руанды' },
+  'Румыния': { vin: 'Румынию', gen: 'Румынии' },
+  'Сальвадор': { vin: 'Сальвадор', gen: 'Сальвадора' },
+  'Самоа': { vin: 'Самоа', gen: 'Самоа' },
+  'Сан-Марино': { vin: 'Сан-Марино', gen: 'Сан-Марино' },
+  'Сан-Томе и Принсипи': { vin: 'Сан-Томе и Принсипи', gen: 'Сан-Томе и Принсипи' },
+  'Саудовская Аравия': { vin: 'Саудовскую Аравию', gen: 'Саудовской Аравии' },
+  'Сейшелы': { vin: 'Сейшелы', gen: 'Сейшел' },
+  'Сенегал': { vin: 'Сенегал', gen: 'Сенегала' },
+  'Сент-Винсент и Гренадины': { vin: 'Сент-Винсент и Гренадины', gen: 'Сент-Винсента и Гренадин' },
+  'Сент-Китс и Невис': { vin: 'Сент-Китс и Невис', gen: 'Сент-Китса и Невиса' },
+  'Сент-Люсия': { vin: 'Сент-Люсию', gen: 'Сент-Люсии' },
+  'Сербия': { vin: 'Сербию', gen: 'Сербии' },
+  'Сингапур': { vin: 'Сингапур', gen: 'Сингапура' },
+  'Сирия': { vin: 'Сирию', gen: 'Сирии' },
+  'Словакия': { vin: 'Словакию', gen: 'Словакии' },
+  'Словения': { vin: 'Словению', gen: 'Словении' },
+  'Соломоновы Острова': { vin: 'Соломоновы Острова', gen: 'Соломоновых Островов' },
+  'Сомали': { vin: 'Сомали', gen: 'Сомали' },
+  'Судан': { vin: 'Судан', gen: 'Судана' },
+  'Суринам': { vin: 'Суринам', gen: 'Суринама' },
+  'США': { vin: 'США', gen: 'США' },
+  'Сьерра-Леоне': { vin: 'Сьерра-Леоне', gen: 'Сьерра-Леоне' },
+  'Таджикистан': { vin: 'Таджикистан', gen: 'Таджикистана' },
+  'Таиланд': { vin: 'Таиланд', gen: 'Таиланда' },
+  'Тайвань': { vin: 'Тайвань', gen: 'Тайваня' },
+  'Танзания': { vin: 'Танзанию', gen: 'Танзании' },
+  'Того': { vin: 'Того', gen: 'Того' },
+  'Тонга': { vin: 'Тонга', gen: 'Тонга' },
+  'Тринидад и Тобаго': { vin: 'Тринидад и Тобаго', gen: 'Тринидада и Тобаго' },
+  'Тувалу': { vin: 'Тувалу', gen: 'Тувалу' },
+  'Тунис': { vin: 'Тунис', gen: 'Туниса' },
+  'Туркменистан': { vin: 'Туркменистан', gen: 'Туркменистана' },
+  'Турция': { vin: 'Турцию', gen: 'Турции' },
+  'Уганда': { vin: 'Уганду', gen: 'Уганды' },
+  'Узбекистан': { vin: 'Узбекистан', gen: 'Узбекистана' },
+  'Украина': { vin: 'Украину', gen: 'Украины' },
+  'Уругвай': { vin: 'Уругвай', gen: 'Уругвая' },
+  'Фиджи': { vin: 'Фиджи', gen: 'Фиджи' },
+  'Филиппины': { vin: 'Филиппины', gen: 'Филиппин' },
+  'Финляндия': { vin: 'Финляндию', gen: 'Финляндии' },
+  'Франция': { vin: 'Францию', gen: 'Франции' },
+  'Хорватия': { vin: 'Хорватию', gen: 'Хорватии' },
+  'Центральноафриканская Республика': { vin: 'Центральноафриканскую Республику', gen: 'Центральноафриканской Республики' },
+  'Чад': { vin: 'Чад', gen: 'Чада' },
+  'Черногория': { vin: 'Черногорию', gen: 'Черногории' },
+  'Чехия': { vin: 'Чехию', gen: 'Чехии' },
+  'Чили': { vin: 'Чили', gen: 'Чили' },
+  'Швейцария': { vin: 'Швейцарию', gen: 'Швейцарии' },
+  'Швеция': { vin: 'Швецию', gen: 'Швеции' },
+  'Шри-Ланка': { vin: 'Шри-Ланку', gen: 'Шри-Ланки' },
+  'Эквадор': { vin: 'Эквадор', gen: 'Эквадора' },
+  'Экваториальная Гвинея': { vin: 'Экваториальную Гвинею', gen: 'Экваториальной Гвинеи' },
+  'Эритрея': { vin: 'Эритрею', gen: 'Эритреи' },
+  'Эсватини': { vin: 'Эсватини', gen: 'Эсватини' },
+  'Эстония': { vin: 'Эстонию', gen: 'Эстонии' },
+  'Эфиопия': { vin: 'Эфиопию', gen: 'Эфиопии' },
+  'ЮАР': { vin: 'ЮАР', gen: 'ЮАР' },
+  'Южная Корея': { vin: 'Южную Корею', gen: 'Южной Кореи' },
+  'Южный Судан': { vin: 'Южный Судан', gen: 'Южного Судана' },
+  'Ямайка': { vin: 'Ямайку', gen: 'Ямайки' },
+  'Япония': { vin: 'Японию', gen: 'Японии' }
+};
+
+function getDeclension(country, caseType) {
+  if (COUNTRIES_DECLENSIONS[country]) {
+    return COUNTRIES_DECLENSIONS[country][caseType];
+  }
+  if (caseType === 'vin') {
+    if (country.endsWith('ия')) return country.slice(0, -2) + 'ию';
+    if (country.endsWith('а')) return country.slice(0, -1) + 'у';
+    if (country.endsWith('ь')) return country.slice(0, -1) + 'ь';
+    return country; 
+  }
+  if (caseType === 'gen') {
+    if (country.endsWith('ия')) return country.slice(0, -2) + 'ии';
+    if (country.endsWith('а')) return country.slice(0, -1) + 'ы';
+    if (country.endsWith('ь')) return country.slice(0, -1) + 'и';
+    if (country.endsWith('й')) return country.slice(0, -1) + 'я';
+    return country + 'а';
+  }
+  return country;
+}
+
 /* ---------- Камера ---------- */
 async function startCamera() {
   try {
@@ -704,6 +924,55 @@ function stopCamera() {
 $('startBtn').addEventListener('click', () => {
   showPage('page-camera');
   startCamera();
+});
+
+/* ---------- Загрузка фото с устройства ---------- */
+$('uploadBtn').addEventListener('click', () => {
+  $('fileInput').click();
+});
+
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    capturedPhotoData = event.target.result;
+    
+    // Имитируем переход, как будто нажали "Далее" на камере
+    pickCountryFromPhoto(capturedPhotoData, (country) => {
+      countryName = country.name;
+      countryCode = country.code;
+      const flagImg = $('countryFlag');
+      flagImg.src = flagUrl(country.code);
+      flagImg.alt = 'Флаг: ' + country.name;
+      flagImg.onerror = () => {
+        flagImg.style.display = 'none';
+        $('countryName').textContent = country.name;
+      };
+      $('countryName').textContent = country.name;
+      
+      $('bottomFlagLeft').src = flagUrl(country.code);
+      $('bottomFlagRight').src = flagUrl(country.code);
+      $('bottomFlagLeft').style.display = 'block';
+      $('bottomFlagRight').style.display = 'block';
+
+      showPage('page-country');
+
+      setTimeout(() => {
+        const cp = $('page-country');
+        cp.classList.add('fading-out');
+        setTimeout(() => {
+          cp.classList.remove('fading-out');
+          openEditor();
+        }, 500);
+      }, 2000);
+    });
+
+    // Очищаем input, чтобы можно было загрузить тот же файл снова
+    e.target.value = '';
+  };
+  reader.readAsDataURL(file);
 });
 
 /* ---------- Съёмка ---------- */
@@ -814,7 +1083,6 @@ $('nextBtn').addEventListener('click', () => {
     };
     $('countryName').textContent = country.name;
     
-    // Устанавливаем флаги на открытке
     $('bottomFlagLeft').src = flagUrl(country.code);
     $('bottomFlagRight').src = flagUrl(country.code);
     $('bottomFlagLeft').style.display = 'block';
@@ -837,11 +1105,11 @@ $('nextBtn').addEventListener('click', () => {
 function updateBottomText() {
   const textEl = $('bottomText');
   if (currentTextVariant === 1) {
-    textEl.textContent = 'Я хочу экспортировать в ' + countryName;
+    textEl.textContent = 'Я хочу экспортировать в ' + getDeclension(countryName, 'vin');
   } else if (currentTextVariant === 2) {
-    textEl.textContent = 'Экспорт в ' + countryName + ' мне к лицу!';
+    textEl.textContent = 'Экспорт в ' + getDeclension(countryName, 'vin') + ' мне к лицу!';
   } else if (currentTextVariant === 3) {
-    textEl.textContent = 'Мой товар покорит рынок ' + countryName;
+    textEl.textContent = 'Мой товар покорит рынок ' + getDeclension(countryName, 'gen');
   }
 }
 
@@ -876,7 +1144,6 @@ document.querySelectorAll('.logo-choice').forEach(el => {
   });
 });
 
-// Обработчики кнопок выбора текста
 document.querySelectorAll('.text-choice-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.text-choice-btn').forEach(b => b.classList.remove('selected'));
@@ -935,7 +1202,6 @@ $('doneBtn').addEventListener('click', async () => {
   try {
     finalCardData = await renderFinalCard();
     $('readyPreview').src = finalCardData;
-    // Сброс состояния формы отправки
     $('emailInput').value = '';
     $('sendBtn').disabled = true;
     $('sendStatus').textContent = '';
@@ -1091,7 +1357,6 @@ async function renderFinalCard() {
     if (safeTR) await drawImgContain(ctx, safeTR, W - W * 0.03 - W * 0.20, H * 0.035, W * 0.20, H * 0.11);
   }
 
-  // Нижний градиент
   const gradH = H * 0.2;
   const g = ctx.createLinearGradient(0, H - gradH, 0, H);
   const rgb = hexToRgb(currentBottomColor);
@@ -1100,11 +1365,9 @@ async function renderFinalCard() {
   ctx.fillStyle = g;
   ctx.fillRect(0, H - gradH, W, gradH);
 
-  // Текст и флаги
   const text = $('bottomText').textContent;
   
-  // Настройки шрифта
-  const fontSize = Math.round(Math.max(H * 0.038, 16)); // Чуть увеличили
+  const fontSize = Math.round(Math.max(H * 0.038, 16));
   ctx.font = `700 ${fontSize}px 'Segoe UI', sans-serif`;
   ctx.fillStyle = textColor;
   ctx.textAlign = 'center';
@@ -1112,18 +1375,14 @@ async function renderFinalCard() {
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
   ctx.shadowBlur = 12;
 
-  // Рисуем флаги и текст
   const flagSize = fontSize * 1.2;
   const flagGap = fontSize * 0.8;
   
-  // Временно рисуем текст, чтобы измерить ширину
   const textWidth = ctx.measureText(text).width;
   
-  // Позиция по центру
   const centerX = W / 2;
   const textY = H - H * 0.045;
 
-  // Левый флаг
   const leftFlagEl = $('bottomFlagLeft');
   if (leftFlagEl && leftFlagEl.style.display !== 'none' && leftFlagEl.src) {
     const safeLeftFlag = await toSafeImage(leftFlagEl);
@@ -1134,7 +1393,6 @@ async function renderFinalCard() {
     }
   }
 
-  // Правый флаг
   const rightFlagEl = $('bottomFlagRight');
   if (rightFlagEl && rightFlagEl.style.display !== 'none' && rightFlagEl.src) {
     const safeRightFlag = await toSafeImage(rightFlagEl);
@@ -1145,7 +1403,6 @@ async function renderFinalCard() {
     }
   }
 
-  // Рисуем сам текст
   wrapText(ctx, text, centerX, textY, W * 0.75, Math.round(fontSize * 1.3));
 
   try {
@@ -1189,6 +1446,17 @@ $('sendBtn').addEventListener('click', async () => {
   }
 });
 
+/* ---------- Скачивание ---------- */
+$('downloadBtn').addEventListener('click', () => {
+  if (!finalCardData) return;
+  const link = document.createElement('a');
+  link.href = finalCardData;
+  link.download = 'postcard.jpg'; // Имя файла
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
+
 /* ---------- Кнопка «Пропустить» ---------- */
 $('skipBtn').addEventListener('click', () => {
   if (!finalCardData) return;
@@ -1198,7 +1466,6 @@ $('skipBtn').addEventListener('click', () => {
 /* ---------- Финал ---------- */
 function startFinale() {
   $('flyingCard').src = finalCardData;
-  // Логотип теперь жестко задан в HTML (EO'26-2.png)
 
   showPage('page-finale');
 
