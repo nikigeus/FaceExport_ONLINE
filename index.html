@@ -927,6 +927,7 @@ $('startBtn').addEventListener('click', () => {
 });
 
 /* ---------- Загрузка фото с устройства ---------- */
+/* ---------- Загрузка фото с устройства ---------- */
 $('uploadBtn').addEventListener('click', () => {
   $('fileInput').click();
 });
@@ -937,42 +938,71 @@ $('fileInput').addEventListener('change', (e) => {
 
   const reader = new FileReader();
   reader.onload = (event) => {
-    capturedPhotoData = event.target.result;
-    
-    // Имитируем переход, как будто нажали "Далее" на камере
-    pickCountryFromPhoto(capturedPhotoData, (country) => {
-      countryName = country.name;
-      countryCode = country.code;
-      const flagImg = $('countryFlag');
-      flagImg.src = flagUrl(country.code);
-      flagImg.alt = 'Флаг: ' + country.name;
-      flagImg.onerror = () => {
-        flagImg.style.display = 'none';
+    const img = new Image();
+    img.onload = () => {
+      // --- НОВАЯ ЛОГИКА МАСШТАБИРОВАНИЯ ---
+      const maxDim = 1920; // Максимальная ширина или высота (как у камеры)
+      let width = img.width;
+      let height = img.height;
+
+      // Вычисляем новые пропорции
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+
+      // Создаём невидимый canvas, чтобы сжать и уменьшить фото
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Получаем сжатый base64 (качество 92%, как у камеры)
+      capturedPhotoData = canvas.toDataURL('image/jpeg', 0.92);
+      // ------------------------------------
+
+      // Имитируем переход, как будто нажали "Далее" на камере
+      pickCountryFromPhoto(capturedPhotoData, (country) => {
+        countryName = country.name;
+        countryCode = country.code;
+        const flagImg = $('countryFlag');
+        flagImg.src = flagUrl(country.code);
+        flagImg.alt = 'Флаг: ' + country.name;
+        flagImg.onerror = () => {
+          flagImg.style.display = 'none';
+          $('countryName').textContent = country.name;
+        };
         $('countryName').textContent = country.name;
-      };
-      $('countryName').textContent = country.name;
-      
-      $('bottomFlagLeft').src = flagUrl(country.code);
-      $('bottomFlagRight').src = flagUrl(country.code);
-      $('bottomFlagLeft').style.display = 'block';
-      $('bottomFlagRight').style.display = 'block';
+        
+        $('bottomFlagLeft').src = flagUrl(country.code);
+        $('bottomFlagRight').src = flagUrl(country.code);
+        $('bottomFlagLeft').style.display = 'block';
+        $('bottomFlagRight').style.display = 'block';
 
-      showPage('page-country');
+        showPage('page-country');
 
-      setTimeout(() => {
-        const cp = $('page-country');
-        cp.classList.add('fading-out');
         setTimeout(() => {
-          cp.classList.remove('fading-out');
-          openEditor();
-        }, 500);
-      }, 2000);
-    });
-
-    // Очищаем input, чтобы можно было загрузить тот же файл снова
-    e.target.value = '';
+          const cp = $('page-country');
+          cp.classList.add('fading-out');
+          setTimeout(() => {
+            cp.classList.remove('fading-out');
+            openEditor();
+          }, 500);
+        }, 2000);
+      });
+    };
+    img.src = event.target.result;
   };
   reader.readAsDataURL(file);
+
+  // Очищаем input, чтобы можно было загрузить тот же файл снова
+  e.target.value = '';
 });
 
 /* ---------- Съёмка ---------- */
